@@ -1,0 +1,364 @@
+
+from typing import Any
+
+from core.network.models import (
+    Network,
+    Node,
+    Edge,
+    Product,
+)
+
+
+class NetworkManager:
+    """
+    Manages creation and modification of an economic network.
+
+    Each manager instance works with one network.
+    """
+
+    def __init__(self, network: Network):
+        self.network = network
+
+    # --------------------------------------------------
+    # NETWORK
+    # --------------------------------------------------
+
+    @staticmethod
+    def create_network(
+        name: str,
+        owner_id: str | None = None,
+    ) -> Network:
+        """Create a new empty network."""
+        if not name or not name.strip():
+            raise ValueError("Network name cannot be empty.")
+
+        return Network(
+            name=name.strip(),
+            owner_id=owner_id,
+        )
+
+    # --------------------------------------------------
+    # NODES
+    # --------------------------------------------------
+
+    def add_node(
+        self,
+        name: str,
+        **kwargs: Any,
+    ) -> Node:
+        """Create and add a node to the network."""
+        if not name or not name.strip():
+            raise ValueError("Node name cannot be empty.")
+
+        node = Node(
+            name=name.strip(),
+            **kwargs,
+        )
+
+        self.network.nodes[node.id] = node
+
+        return node
+
+    def update_node(
+        self,
+        node_id: str,
+        **updates: Any,
+    ) -> Node:
+        """Update an existing node."""
+        node = self.get_node(node_id)
+
+        allowed_fields = {
+            "name",
+            "activities",
+            "product_ids",
+            "parameters",
+            "position",
+        }
+
+        for field_name, value in updates.items():
+            if field_name not in allowed_fields:
+                raise ValueError(
+                    f"Field '{field_name}' cannot be updated."
+                )
+
+            if field_name in {"name"}:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        f"Field '{field_name}' cannot be empty."
+                    )
+                value = value.strip()
+
+            if field_name == "product_ids":
+                self._validate_product_ids(value)
+
+            setattr(node, field_name, value)
+
+        return node
+
+    def remove_node(self, node_id: str) -> None:
+        """Remove a node and all its connected edges."""
+        self.get_node(node_id)
+
+        connected_edges = [
+            edge_id
+            for edge_id, edge in self.network.edges.items()
+            if (
+                    edge.source_node_id == node_id
+                    or edge.target_node_id == node_id
+            )
+        ]
+
+        for edge_id in connected_edges:
+            del self.network.edges[edge_id]
+
+        del self.network.nodes[node_id]
+
+    def get_node(self, node_id: str) -> Node:
+        """Return a node by its ID."""
+        if node_id not in self.network.nodes:
+            raise KeyError(f"Node '{node_id}' does not exist.")
+
+        return self.network.nodes[node_id]
+
+    # --------------------------------------------------
+    # EDGES
+    # --------------------------------------------------
+
+    def add_edge(
+        self,
+        source_node_id: str,
+        target_node_id: str,
+        **kwargs: Any,
+    ) -> Edge:
+        """Create and add a connection between two nodes."""
+        # Check that both nodes exist
+        self.get_node(source_node_id)
+        self.get_node(target_node_id)
+
+        # Prevent self-connections
+        if source_node_id == target_node_id:
+            raise ValueError("A node cannot be connected to itself.")
+
+        # Prevent duplicate directed edges
+        for edge in self.network.edges.values():
+            if (
+                    edge.source_node_id == source_node_id
+                    and edge.target_node_id == target_node_id
+            ):
+                raise ValueError(
+                    "A connection between these nodes already exists."
+                )
+
+        # Create edge
+        edge = Edge(
+            source_node_id=source_node_id,
+            target_node_id=target_node_id,
+            **kwargs,
+        )
+
+        self.network.edges[edge.id] = edge
+
+        return edge
+
+    def update_edge(
+        self,
+        edge_id: str,
+        **updates: Any,
+    ) -> Edge:
+        """Update an existing edge."""
+        edge = self.get_edge(edge_id)
+
+        allowed_fields = {
+            "source_node_id",
+            "target_node_id",
+            "product_ids",
+            "parameters",
+            "enabled",
+        }
+
+        # Reject unsupported fields
+        for field_name in updates:
+            if field_name not in allowed_fields:
+                raise ValueError(
+                    f"Field '{field_name}' cannot be updated."
+                )
+
+        new_source = updates.get(
+            "source_node_id",
+            edge.source_node_id,
+        )
+        new_target = updates.get(
+            "target_node_id",
+            edge.target_node_id,
+        )
+
+        # Validate new endpoints
+        self.get_node(new_source)
+        self.get_node(new_target)
+
+        if new_source == new_target:
+            raise ValueError("A node cannot be connected to itself.")
+
+        # Check for duplicate connection
+        for other_edge in self.network.edges.values():
+            if other_edge.id == edge_id:
+                continue
+
+            if (
+                    other_edge.source_node_id == new_source
+                    and other_edge.target_node_id == new_target
+            ):
+                raise ValueError(
+                    "A connection between these nodes already exists."
+                )
+
+        if "enabled" in updates and not isinstance(
+                updates["enabled"], bool
+        ):
+            raise ValueError("'enabled' must be a boolean.")
+
+        # Apply changes
+        for field_name, value in updates.items():
+            if field_name == "product_ids":
+                self._validate_product_ids(value)
+            setattr(edge, field_name, value)
+
+        return edge
+
+    def remove_edge(self, edge_id: str) -> None:
+        """Remove an edge from the network."""
+        self.get_edge(edge_id)
+
+        del self.network.edges[edge_id]
+
+    def get_edge(self, edge_id: str) -> Edge:
+        """Return an edge by its ID."""
+        if edge_id not in self.network.edges:
+            raise KeyError(f"Edge '{edge_id}' does not exist.")
+
+        return self.network.edges[edge_id]
+
+    # --------------------------------------------------
+    # PRODUCTS
+    # --------------------------------------------------
+
+    def add_product(
+        self,
+        name: str,
+        unit: str = "unit",
+        **kwargs: Any,
+    ) -> Product:
+        """Create and add a product to the network."""
+        if not name or not name.strip():
+            raise ValueError("Product name cannot be empty.")
+
+        if not unit or not unit.strip():
+            raise ValueError("Product unit cannot be empty.")
+
+            # Prevent duplicate product names
+        for product in self.network.products.values():
+            if product.name.casefold() == name.strip().casefold():
+                raise ValueError(
+                    f"Product '{name}' already exists."
+                )
+
+        product = Product(
+            name=name.strip(),
+            unit=unit.strip(),
+            **kwargs,
+        )
+
+        self.network.products[product.id] = product
+
+        return product
+
+
+    def update_product(
+        self,
+        product_id: str,
+        **updates: Any,
+    ) -> Product:
+        """Update an existing product."""
+        product = self.get_product(product_id)
+
+        allowed_fields = {
+            "name",
+            "unit",
+            "parameters",
+        }
+
+        for field_name, value in updates.items():
+
+            if field_name not in allowed_fields:
+                raise ValueError(
+                    f"Field '{field_name}' cannot be updated."
+                )
+
+            if field_name in {"name", "unit"}:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        f"Field '{field_name}' cannot be empty."
+                    )
+                value = value.strip()
+
+            if field_name == "parameters":
+                if not isinstance(value, dict):
+                    raise ValueError(
+                        "Product parameters must be a dictionary."
+                    )
+
+            setattr(product, field_name, value)
+
+        # Check name uniqueness after update
+        for other_product in self.network.products.values():
+            if other_product.id == product_id:
+                continue
+
+            if other_product.name.casefold() == product.name.casefold():
+                raise ValueError(
+                    f"Product '{product.name}' already exists."
+                )
+
+        return product
+
+
+    def remove_product(self, product_id: str) -> None:
+        """Remove a product and its references in nodes and edges."""
+        self.get_product(product_id)
+
+        # Remove product references from all nodes
+        for node in self.network.nodes.values():
+            if product_id in node.product_ids:
+                node.product_ids.remove(product_id)
+
+        # Remove product references from all edges
+        for edge in self.network.edges.values():
+            if product_id in edge.product_ids:
+                edge.product_ids.remove(product_id)
+
+        # Remove product from network catalog
+        del self.network.products[product_id]
+
+    def get_product(self, product_id: str) -> Product:
+        """Return a product by its ID."""
+        if product_id not in self.network.products:
+            raise KeyError(
+                f"Product '{product_id}' does not exist."
+            )
+
+        return self.network.products[product_id]
+
+    def _validate_product_ids(
+            self,
+            product_ids: list[str],
+    ) -> None:
+        """Check that all referenced products exist."""
+
+        if not isinstance(product_ids, list):
+            raise TypeError("product_ids must be a list.")
+
+        if len(product_ids) != len(set(product_ids)):
+            raise ValueError("Duplicate product IDs are not allowed.")
+
+        for product_id in product_ids:
+            self.get_product(product_id)
