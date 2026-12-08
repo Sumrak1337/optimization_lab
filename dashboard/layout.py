@@ -44,6 +44,7 @@ def create_sidebar():
                         "Overview",
                         "layout-dashboard",
                         "/",
+                        "nav-overview",
                         active=True,
                     ),
 
@@ -51,24 +52,28 @@ def create_sidebar():
                         "Network Designer",
                         "network",
                         "/network",
+                        "nav-network",
                     ),
 
                     create_nav_item(
                         "Scenarios",
                         "sliders",
                         "/scenarios",
+                        "nav-scenarios",
                     ),
 
                     create_nav_item(
                         "Optimization Lab",
                         "cpu",
                         "/optimization",
+                        "nav-optimization",
                     ),
 
                     create_nav_item(
                         "Analytics",
                         "chart",
                         "/analytics",
+                        "nav-analytics",
                     ),
 
                 ],
@@ -88,6 +93,7 @@ def create_sidebar():
                 "Settings",
                 "settings",
                 "/settings",
+                "nav-settings",  # TODO: ?
             ),
 
             html.Div(
@@ -122,11 +128,10 @@ def create_nav_item(
     label: str,
     icon: str,
     href: str,
+    item_id: str,
     active: bool = False,
 ):
-
     classes = "nav-item"
-
     if active:
         classes += " active"
 
@@ -142,6 +147,7 @@ def create_nav_item(
             ),
         ],
         href=href,
+        id=item_id,
         className=classes,
     )
 
@@ -167,6 +173,7 @@ def create_topbar():
                     ),
                     html.Span(
                         "Overview",
+                        id="breadcrumb-current",
                         className="breadcrumb-current",
                     ),
                 ],
@@ -321,9 +328,7 @@ def create_layout():
 
     return html.Div(
         [
-
-            # Temporary UI state.
-            # Not intended for storing sensitive data.
+            dcc.Location(id="url", refresh=False),
             dcc.Store(
                 id="ui-state",
                 storage_type="session",
@@ -334,11 +339,10 @@ def create_layout():
 
             html.Div(
                 [
-
                     create_topbar(),
-
                     html.Main(
-                        create_overview(),
+                        # create_overview(),
+                        id="page-content",
                         className="main-container",
                     ),
 
