@@ -1,6 +1,7 @@
 from dash import html, dcc
 
 from visualization.network_graph import create_network_graph
+from dashboard.pages.activities_panel import create_activities_panel
 
 
 def create_network_designer():
@@ -14,6 +15,54 @@ def create_network_designer():
                     html.P(
                         "Создайте экономико-логистическую сеть "
                         "для дальнейшего моделирования."
+                    ),
+                ],
+            ),
+
+            # Сохранённые сети
+            html.Div(
+                className="content-card",
+                children=[
+                    html.H3("Мои сети"),
+
+                    dcc.Dropdown(
+                        id="saved-network-selector",
+                        options=[],
+                        placeholder="Выберите сохранённую сеть",
+                        clearable=False,
+                    ),
+
+                    html.Div(
+                        id="saved-network-info",
+                        className="status-message",
+                    ),
+
+                    html.Div(
+                        style={
+                            "display": "flex",
+                            "gap": "10px",
+                            "marginTop": "16px",
+                        },
+                        children=[
+                            html.Button(
+                                "Обновить список",
+                                id="refresh-saved-networks-button",
+                                n_clicks=0,
+                                className="secondary-button",
+                            ),
+
+                            html.Button(
+                                "Открыть сеть",
+                                id="open-saved-network-button",
+                                n_clicks=0,
+                                className="primary-button",
+                            ),
+                        ],
+                    ),
+
+                    html.Div(
+                        id="saved-network-status",
+                        className="status-message",
                     ),
                 ],
             ),
@@ -232,5 +281,7 @@ def create_network_designer():
                     ),
                 ],
             ),
+
+            create_activities_panel(),
         ],
     )

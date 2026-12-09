@@ -67,3 +67,33 @@ class NetworkStorage:
             )
 
         file_path.unlink()
+    
+    def list_networks(self) -> list[dict]:
+        """
+        Возвращает список всех сохранённых сетей
+        с краткой информацией о каждой сети.
+        """
+
+        networks = []
+
+        for file_path in self.storage_dir.glob("*.json"):
+            network = self.load(file_path.stem)
+
+            networks.append(
+                {
+                    "id": network.id,
+                    "name": network.name,
+                    "node_count": len(network.nodes),
+                    "edge_count": len(network.edges),
+                    "modified_at": file_path.stat().st_mtime,
+                }
+            )
+
+        # Сначала показываем недавно изменённые сети
+        networks.sort(
+            key=lambda item: item["modified_at"],
+            reverse=True,
+        )
+
+        return networks
+

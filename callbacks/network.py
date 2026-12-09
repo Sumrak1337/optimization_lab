@@ -585,3 +585,150 @@ def register_node_position_callback(app):
             print(f"Ошибка сохранения координат: {error}")
             return no_update
 
+
+def register_saved_networks_callback(app):
+    @app.callback(
+        Output("saved-network-selector", "options"),
+        Output("saved-network-info", "children"),
+        Input("refresh-saved-networks-button", "n_clicks"),
+    )
+    def refresh_saved_networks(n_clicks):
+        try:
+            storage = NetworkStorage()
+            networks = storage.list_networks()
+
+            options = [
+                {
+                    "label": (
+                        f"{item['name']} "
+                        f"({item['node_count']} узлов, "
+                        f"{item['edge_count']} связей)"
+                    ),
+                    "value": item["id"],
+                }
+                for item in networks
+            ]
+
+            if not networks:
+                return (
+                    [],
+                    html.Span(
+                        "Сохранённых сетей пока нет.",
+                        className="status-message",
+                    ),
+                )
+
+            return (
+                options,
+                html.Span(
+                    f"Найдено сетей: {len(networks)}",
+                    className="status-success",
+                ),
+            )
+
+        except Exception as error:
+            return (
+                [],
+                html.Span(
+                    f"Не удалось загрузить список: {error}",
+                    className="status-error",
+                ),
+            )
+
+
+def register_open_network_callback(app):
+    @app.callback(
+        Output("current-network", "data", allow_duplicate=True),
+        Output(
+            "created-network-details",
+            "children",
+            allow_duplicate=True,
+        ),
+        Output("nodes-list", "children", allow_duplicate=True),
+        Output("edges-list", "children", allow_duplicate=True),
+        Output("saved-network-status", "children"),
+        Input("open-saved-network-button", "n_clicks"),
+        State("saved-network-selector", "value"),
+        prevent_initial_call=True,
+    )
+    def open_saved_network(n_clicks, network_id):
+        if not network_id:
+            return (
+                no_update,
+                no_update,
+                no_update,
+                no_update,
+                html.Span(
+                    "Сначала выберите сеть.",
+                    className="status-error",
+                ),
+            )
+
+        try:
+            storage = NetworkStorage()
+            network = storage.load(network_id)
+
+            nodes = [
+                html.Div(
+                    [
+                        html.Strong(node.name),
+                        html.Div(
+                            f"ID: {node.id}",
+                            className="node-id",
+                        ),
+                    ],
+                    className="node-list-item",
+                )
+                for node in network.nodes.values()
+            ]
+
+            edges = []
+
+            for edge in network.edges.values():
+                source = network.nodes[edge.source_node_id]
+                target = network.nodes[edge.target_node_id]
+
+                edges.append(
+                    html.Div(
+                        [
+                            html.Strong(source.name),
+                            html.Span(" → "),
+                            html.Strong(target.name),
+                            html.Div(
+                                f"ID: {edge.id}",
+                                className="node-id",
+                            ),
+                        ],
+                        className="node-list-item",
+                    )
+                )
+
+            details = [
+                html.H3(network.name),
+                html.P(f"ID сети: {network.id}"),
+                html.P(f"Узлов: {len(network.nodes)}"),
+                html.P(f"Связей: {len(network.edges)}"),
+            ]
+
+            return (
+                {"network_id": network.id},
+                details,
+                nodes or "Пока узлов нет.",
+                edges or "Пока связей нет.",
+                html.Span(
+                    f"Сеть «{network.name}» успешно открыта!",
+                    className="status-success",
+                ),
+            )
+
+        except Exception as error:
+            return (
+                no_update,
+                no_update,
+                no_update,
+                no_update,
+                html.Span(
+                    f"Не удалось открыть сеть: {error}",
+                    className="status-error",
+                ),
+            )

@@ -1,6 +1,6 @@
 from dataclasses import asdict
 
-from core.network.models import Network, Node, Edge, Product
+from core.network.models import Network, Node, Edge, Product, NetworkActivities
 
 
 class NetworkSerializer:
@@ -16,9 +16,8 @@ class NetworkSerializer:
 
     @staticmethod
     def from_dict(data: dict) -> Network:
-        """Restore a Network object from a dictionary."""
         if not isinstance(data, dict):
-            raise TypeError("Expected a dictionary.")
+            raise TypeError("Network data must be a dictionary.")
 
         required_fields = {
             "name",
@@ -33,7 +32,7 @@ class NetworkSerializer:
 
         if missing_fields:
             raise ValueError(
-                f"Missing network fields: {missing_fields}"
+                f"Missing required fields: {missing_fields}"
             )
 
         nodes = {
@@ -51,6 +50,14 @@ class NetworkSerializer:
             for product_id, product_data in data["products"].items()
         }
 
+        activities_data = data.get("activities", {})
+
+        activities = NetworkActivities(
+            supply=activities_data.get("supply", []),
+            demand=activities_data.get("demand", []),
+            transport=activities_data.get("transport", []),
+        )
+
         return Network(
             name=data["name"],
             owner_id=data["owner_id"],
@@ -58,4 +65,5 @@ class NetworkSerializer:
             nodes=nodes,
             edges=edges,
             products=products,
+            activities=activities,
         )

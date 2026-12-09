@@ -48,6 +48,12 @@ class Edge:
     parameters: dict[str, Any] = field(default_factory=dict)
     enabled: bool = True
 
+@dataclass
+class NetworkActivities:
+    supply: list[dict] = field(default_factory=list)
+    demand: list[dict] = field(default_factory=list)
+    transport: list[dict] = field(default_factory=list)
+
 
 @dataclass
 class Network:
@@ -61,3 +67,5 @@ class Network:
     edges: dict[str, Edge] = field(default_factory=dict)
     products: dict[str, Product] = field(default_factory=dict)
     periods: dict[str, Period] = field(default_factory=dict)
+    activities: NetworkActivities = field(default_factory=NetworkActivities)
+

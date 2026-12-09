@@ -744,4 +744,18 @@ a {
         font-size: 11px;
         overflow-wrap: anywhere;
     }
+
+    .secondary-button {
+        padding: 11px 20px;
+        background: #334155;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        color: #f8fafc;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .secondary-button:hover {
+        background: #475569;
+    }
 }
