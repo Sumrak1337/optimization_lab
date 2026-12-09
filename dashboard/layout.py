@@ -1,4 +1,5 @@
 from dash import html, dcc
+from dash_iconify import DashIconify
 
 
 # --------------------------------------------------
@@ -71,7 +72,7 @@ def create_sidebar():
 
                     create_nav_item(
                         "Analytics",
-                        "chart",
+                        "chart-bar",
                         "/analytics",
                         "nav-analytics",
                     ),
@@ -137,9 +138,10 @@ def create_nav_item(
 
     return dcc.Link(
         [
-            html.Span(
-                icon,
-                className=f"nav-icon icon-{icon}",
+            DashIconify(
+                icon=f"lucide:{icon}",
+                width=19,
+                className="nav-icon",
             ),
             html.Span(
                 label,

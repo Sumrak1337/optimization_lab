@@ -15,7 +15,6 @@ def register_network_callbacks(app):
         prevent_initial_call=True,
     )
     def create_network_callback(n_clicks, network_name):
-
         if not network_name or not network_name.strip():
             return (
                 html.Span(

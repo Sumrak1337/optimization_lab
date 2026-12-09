@@ -427,11 +427,13 @@ a {
 }
 
 .page-content {
-
     max-width: 1500px;
-
     margin: 0 auto;
+}
 
+.page-scenario {
+    max-width: 3000px;
+    margin: 0 auto;
 }
 
 .page-heading {
@@ -757,5 +759,83 @@ a {
 
     .secondary-button:hover {
         background: #475569;
+    }
+}
+
+
+/* --------------------------------------------------
+   Network designer: fixed graph + independently
+   scrollable controls panel
+   -------------------------------------------------- */
+
+.network-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 18px;
+    align-items: start;
+    height: calc(100vh - 230px);
+    min-height: 520px;
+}
+
+.network-canvas {
+    position: sticky;
+    top: 18px;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.network-canvas > .content-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+}
+
+.network-controls {
+    height: 100%;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+.network-controls .content-card {
+    margin: 0 0 16px;
+}
+
+.network-controls .content-card:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+    .network-workspace {
+        grid-template-columns: minmax(0, 1fr) 340px;
+    }
+}
+
+@media (max-width: 900px) {
+    .network-workspace {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 0;
+    }
+
+    .network-canvas {
+        position: static;
+        width: 100%;
+        height: 600px;
+        min-height: 420px;
+    }
+
+    .network-controls {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        padding-right: 0;
     }
 }
