@@ -2,6 +2,7 @@ from dash import Dash
 
 from dashboard.layout import create_layout
 from callbacks.navigation import register_navigation_callbacks
+from callbacks.network import register_network_callbacks, register_node_callbacks, register_edge_callbacks, register_edge_options_callback, register_graph_callbacks, register_node_selection_callback, register_node_edit_callback, register_edge_selection_callback,register_edge_edit_callback, register_node_position_callback
 
 app = Dash(
     __name__,
@@ -14,6 +15,16 @@ server = app.server
 app.layout = create_layout
 
 register_navigation_callbacks(app)
+register_network_callbacks(app)
+register_node_callbacks(app)
+register_edge_callbacks(app)
+register_edge_options_callback(app)
+register_graph_callbacks(app)
+register_node_selection_callback(app)
+register_node_edit_callback(app)
+register_edge_selection_callback(app)
+register_edge_edit_callback(app)
+register_node_position_callback(app)
 
 
 if __name__ == '__main__':
