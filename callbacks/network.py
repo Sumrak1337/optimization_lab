@@ -1040,3 +1040,76 @@ def register_product_callbacks(app):
                 no_update,
                 no_update,
             )
+
+def register_period_callbacks(app):
+    @app.callback(
+        Output("period-status", "children"),
+        Output("periods-list", "children"),
+        Output("period-name", "value"),
+
+        Input("add-period-button", "n_clicks"),
+        Input("current-network", "data"),
+
+        State("period-name", "value"),
+
+        prevent_initial_call=False,
+    )
+    def manage_periods(n_clicks, network_data, period_name):
+
+        if not network_data or not network_data.get("network_id"):
+            return no_update, "Сначала создайте или откройте сеть.", no_update
+
+        try:
+            storage = NetworkStorage()
+            network = storage.load(network_data["network_id"])
+            manager = NetworkManager(network)
+
+            if ctx.triggered_id == "add-period-button":
+
+                if not period_name or not period_name.strip():
+                    return (
+                        html.Span(
+                            "Введите название периода.",
+                            className="status-error",
+                        ),
+                        no_update,
+                        no_update,
+                    )
+
+                period = manager.add_period(name=period_name.strip())
+                storage.save(network)
+
+                status = html.Span(
+                    f"Период «{period.name}» добавлен!",
+                    className="status-success",
+                )
+                cleared_input = ""
+            else:
+                status = no_update
+                cleared_input = no_update
+
+            periods = [
+                html.Div(
+                    [
+                        html.Strong(period.name),
+                        html.Div(
+                            f"ID: {period.id}",
+                            className="node-id",
+                        ),
+                    ],
+                    className="node-list-item",
+                )
+                for period in network.periods.values()
+            ]
+
+            return status, periods or "Пока периодов нет.", cleared_input
+
+        except Exception as error:
+            return (
+                html.Span(
+                    f"Ошибка работы с периодами: {error}",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+            )

@@ -1,6 +1,6 @@
 from dataclasses import asdict
 
-from core.network.models import Network, Node, Edge, Product, NetworkActivities
+from core.network.models import Network, Node, Edge, Product, NetworkActivities, Period
 
 
 class NetworkSerializer:
@@ -25,6 +25,7 @@ class NetworkSerializer:
             "id",
             "nodes",
             "edges",
+            # "periods", # TODO: add later
             "products",
         }
 
@@ -49,6 +50,10 @@ class NetworkSerializer:
             product_id: Product(**product_data)
             for product_id, product_data in data["products"].items()
         }
+        periods = {
+            period_id: Period(**period_data)
+            for period_id, period_data in data.get("periods", {}).items()
+        }
 
         activities_data = data.get("activities", {})
 
@@ -65,5 +70,6 @@ class NetworkSerializer:
             nodes=nodes,
             edges=edges,
             products=products,
+            periods=periods,
             activities=activities,
         )

@@ -6,6 +6,7 @@ from core.network.models import (
     Node,
     Edge,
     Product,
+    Period,
 )
 
 
@@ -388,6 +389,52 @@ class NetworkManager:
             )
 
         return self.network.products[product_id]
+
+    def add_period(self, name: str, **kwargs: Any) -> Period:
+        """Create and add a planning period to the network."""
+        if not name or not name.strip():
+            raise ValueError("Period name cannot be empty.")
+
+        for period in self.network.periods.values():
+            if period.name.casefold() == name.strip().casefold():
+                raise ValueError(f"Period '{name}' already exists.")
+
+        period = Period(name=name.strip(), **kwargs)
+        self.network.periods[period.id] = period
+        return period
+
+    def update_period(self, period_id: str, **updates: Any) -> Period:
+        """Update an existing period."""
+        period = self.get_period(period_id)
+        allowed_fields = {"name", "parameters"}
+
+        for field_name, value in updates.items():
+            if field_name not in allowed_fields:
+                raise ValueError(f"Field '{field_name}' cannot be updated.")
+            if field_name == "name":
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError("Period name cannot be empty.")
+                value = value.strip()
+            if field_name == "parameters" and not isinstance(value, dict):
+                raise ValueError("Period parameters must be a dictionary.")
+            setattr(period, field_name, value)
+
+        for other in self.network.periods.values():
+            if other.id != period_id and other.name.casefold() == period.name.casefold():
+                raise ValueError(f"Period '{period.name}' already exists.")
+
+        return period
+
+    def remove_period(self, period_id: str) -> None:
+        """Remove a period from the network."""
+        self.get_period(period_id)
+        del self.network.periods[period_id]
+
+    def get_period(self, period_id: str) -> Period:
+        """Return a period by its ID."""
+        if period_id not in self.network.periods:
+            raise KeyError(f"Period '{period_id}' does not exist.")
+        return self.network.periods[period_id]
 
     def _validate_product_ids(
             self,
