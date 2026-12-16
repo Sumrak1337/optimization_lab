@@ -96,9 +96,11 @@ class NetworkManager:
         return node
 
     def remove_node(self, node_id: str) -> None:
-        """Remove a node and all its connected edges."""
+        """Remove node and all dependent network objects."""
+
         self.get_node(node_id)
 
+        # Удаляем связанные дуги
         connected_edges = [
             edge_id
             for edge_id, edge in self.network.edges.items()
@@ -109,8 +111,33 @@ class NetworkManager:
         ]
 
         for edge_id in connected_edges:
-            del self.network.edges[edge_id]
+            self.remove_edge(edge_id)
 
+        # Удаляем Supply
+        self.network.activities.supply = [
+            activity
+            for activity in self.network.activities.supply
+            if activity["node_id"] != node_id
+        ]
+
+        # Удаляем Demand
+        self.network.activities.demand = [
+            activity
+            for activity in self.network.activities.demand
+            if activity["node_id"] != node_id
+        ]
+
+        # Удаляем Transport
+        self.network.activities.transport = [
+            activity
+            for activity in self.network.activities.transport
+            if (
+                    activity["source_node_id"] != node_id
+                    and activity["target_node_id"] != node_id
+            )
+        ]
+
+        # Удаляем сам узел
         del self.network.nodes[node_id]
 
     def get_node(self, node_id: str) -> Node:
@@ -226,8 +253,22 @@ class NetworkManager:
         return edge
 
     def remove_edge(self, edge_id: str) -> None:
-        """Remove an edge from the network."""
-        self.get_edge(edge_id)
+        """Remove edge and dependent transport activities."""
+
+        edge = self.get_edge(edge_id)
+
+        source_node_id = edge.source_node_id
+        target_node_id = edge.target_node_id
+
+        # Удаляем связанные транспортные активности
+        self.network.activities.transport = [
+            activity
+            for activity in self.network.activities.transport
+            if not (
+                    activity["source_node_id"] == source_node_id
+                    and activity["target_node_id"] == target_node_id
+            )
+        ]
 
         del self.network.edges[edge_id]
 
@@ -243,19 +284,20 @@ class NetworkManager:
     # --------------------------------------------------
 
     def add_product(
-        self,
-        name: str,
-        unit: str = "unit",
-        **kwargs: Any,
+            self,
+            name: str,
+            unit: str = "unit",
+            **kwargs: Any,
     ) -> Product:
         """Create and add a product to the network."""
+
         if not name or not name.strip():
             raise ValueError("Product name cannot be empty.")
 
         if not unit or not unit.strip():
             raise ValueError("Product unit cannot be empty.")
 
-            # Prevent duplicate product names
+        # Проверка уникальности названия
         for product in self.network.products.values():
             if product.name.casefold() == name.strip().casefold():
                 raise ValueError(
@@ -271,7 +313,6 @@ class NetworkManager:
         self.network.products[product.id] = product
 
         return product
-
 
     def update_product(
         self,

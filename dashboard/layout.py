@@ -336,6 +336,11 @@ def create_layout():
                 storage_type="session",
                 data={},
             ),
+            # Текущая сеть должна быть доступна между страницами.
+            dcc.Store(
+                id="current-network",
+                storage_type="session",
+            ),
 
             create_sidebar(),
 

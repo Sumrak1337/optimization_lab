@@ -6,6 +6,50 @@ def create_activities_panel():
     return html.Div(
         className="activities-panel",
         children=[
+            # Каталог продуктов
+            html.Div(
+                className="content-card",
+                children=[
+                    html.H3("Каталог продуктов"),
+
+                    html.Label("Название продукта"),
+                    dcc.Input(
+                        id="product-name",
+                        type="text",
+                        placeholder="Например, Пшеница",
+                        className="text-input",
+                    ),
+
+                    html.Label("Единица измерения"),
+                    dcc.Input(
+                        id="product-unit",
+                        type="text",
+                        value="тонна",
+                        placeholder="Например, тонна",
+                        className="text-input",
+                    ),
+
+                    html.Button(
+                        "Добавить продукт",
+                        id="add-product-button",
+                        n_clicks=0,
+                        className="primary-button",
+                    ),
+
+                    html.Div(
+                        id="product-status",
+                        className="status-message",
+                    ),
+
+                    html.H4("Доступные продукты"),
+
+                    html.Div(
+                        id="products-list",
+                        children="Пока продуктов нет.",
+                    ),
+                ],
+            ),
+
             html.Div(
                 className="section-heading",
                 children=[

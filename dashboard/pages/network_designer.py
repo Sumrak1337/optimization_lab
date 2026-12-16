@@ -45,90 +45,6 @@ def create_network_designer():
                     html.Div(
                         className="network-controls",
                         children=[
-                        # Сохранённые сети
-                        # html.Div(
-                        #     className="content-card",
-                        #     children=[
-                        #         html.H3("Мои сети"),
-                        #
-                        #         dcc.Dropdown(
-                        #             id="saved-network-selector",
-                        #             options=[],
-                        #             placeholder="Выберите сохранённую сеть",
-                        #             clearable=False,
-                        #         ),
-                        #
-                        #         html.Div(
-                        #             id="saved-network-info",
-                        #             className="status-message",
-                        #         ),
-                        #
-                        #         html.Div(
-                        #             style={
-                        #                 "display": "flex",
-                        #                 "gap": "10px",
-                        #                 "marginTop": "16px",
-                        #             },
-                        #             children=[
-                        #                 html.Button(
-                        #                     "Обновить список",
-                        #                     id="refresh-saved-networks-button",
-                        #                     n_clicks=0,
-                        #                     className="secondary-button",
-                        #                 ),
-                        #
-                        #                 html.Button(
-                        #                     "Открыть сеть",
-                        #                     id="open-saved-network-button",
-                        #                     n_clicks=0,
-                        #                     className="primary-button",
-                        #                 ),
-                        #             ],
-                        #         ),
-                        #
-                        #         html.Div(
-                        #             id="saved-network-status",
-                        #             className="status-message",
-                        #         ),
-                        #     ],
-                        # ),
-
-                        # Создание сети
-                        # html.Div(
-                        #     className="content-card",
-                        #     children=[
-                        #         html.H3("Новая сеть"),
-                        #         html.Label("Название сети", htmlFor="network-name"),
-                        #         dcc.Input(
-                        #             id="network-name",
-                        #             type="text",
-                        #             placeholder="Например, Logistics Network",
-                        #             className="text-input",
-                        #             debounce=True,
-                        #         ),
-                        #         html.Button(
-                        #             "Создать сеть",
-                        #             id="create-network-button",
-                        #             n_clicks=0,
-                        #             className="primary-button",
-                        #         ),
-                        #         html.Div(
-                        #             id="network-creation-status",
-                        #             className="status-message",
-                        #         ),
-                        #         dcc.Store(
-                        #             id="current-network",
-                        #             storage_type="session",
-                        #         ),
-                        #     ],
-                        # ),
-
-                        # Информация о созданной сети
-                        # html.Div(
-                        #     id="created-network-details",
-                        #     className="content-card",
-                        # ),
-
                         # Панель редактирования узла
                         dcc.Store(id="selected-node"),
 
@@ -146,12 +62,23 @@ def create_network_designer():
                                     className="text-input",
                                 ),
 
-                                html.Label("Тип узла"),
                                 html.Button(
                                     "Сохранить изменения",
                                     id="save-node-button",
                                     n_clicks=0,
                                     className="primary-button",
+                                ),
+
+                                html.Button(
+                                    "Удалить узел",
+                                    id="delete-node-button",
+                                    n_clicks=0,
+                                    className="danger-button",
+                                ),
+
+                                html.Div(
+                                    id="node-delete-status",
+                                    className="status-message",
                                 ),
 
                                 html.Div(
@@ -191,6 +118,17 @@ def create_network_designer():
                                     id="save-edge-button",
                                     n_clicks=0,
                                     className="primary-button",
+                                ),
+                                html.Button(
+                                    "Удалить связь",
+                                    id="delete-edge-button",
+                                    n_clicks=0,
+                                    className="danger-button",
+                                ),
+
+                                html.Div(
+                                    id="edge-delete-status",
+                                    className="status-message",
                                 ),
 
                                 html.Div(

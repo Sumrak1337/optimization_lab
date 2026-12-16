@@ -1,5 +1,5 @@
 from visualization.network_graph import create_graph_elements
-from dash import Input, Output, State, html, no_update
+from dash import Input, Output, State, html, no_update, ctx
 
 from core.network.network_manager import NetworkManager
 from core.network.network_storage import NetworkStorage
@@ -643,8 +643,6 @@ def register_open_network_callback(app):
             "children",
             allow_duplicate=True,
         ),
-        Output("nodes-list", "children", allow_duplicate=True),
-        Output("edges-list", "children", allow_duplicate=True),
         Output("saved-network-status", "children"),
         Input("open-saved-network-button", "n_clicks"),
         State("saved-network-selector", "value"),
@@ -653,8 +651,6 @@ def register_open_network_callback(app):
     def open_saved_network(n_clicks, network_id):
         if not network_id:
             return (
-                no_update,
-                no_update,
                 no_update,
                 no_update,
                 html.Span(
@@ -666,6 +662,94 @@ def register_open_network_callback(app):
         try:
             storage = NetworkStorage()
             network = storage.load(network_id)
+
+            details = [
+                html.H3(network.name),
+                html.P(f"ID сети: {network.id}"),
+                html.P(f"Узлов: {len(network.nodes)}"),
+                html.P(f"Связей: {len(network.edges)}"),
+            ]
+
+            return (
+                {"network_id": network.id},
+                details,
+                html.Span(
+                    f"Сеть «{network.name}» успешно открыта!",
+                    className="status-success",
+                ),
+            )
+
+        except Exception as error:
+            return (
+                no_update,
+                no_update,
+                html.Span(
+                    f"Не удалось открыть сеть: {error}",
+                    className="status-error",
+                ),
+            )
+
+
+def register_node_delete_callback(app):
+    @app.callback(
+        Output("node-delete-status", "children"),
+        Output("nodes-list", "children", allow_duplicate=True),
+        Output("edges-list", "children", allow_duplicate=True),
+        Output("node-editor-panel", "style", allow_duplicate=True),
+        Output("selected-node", "data", allow_duplicate=True),
+
+        Input("delete-node-button", "n_clicks"),
+
+        State("selected-node", "data"),
+        State("current-network", "data"),
+
+        prevent_initial_call=True,
+    )
+    def delete_node_callback(
+        n_clicks,
+        selected_node,
+        network_data,
+    ):
+
+        if not selected_node:
+            return (
+                html.Span(
+                    "Сначала выберите узел.",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+                no_update,
+            )
+
+        if not network_data or not network_data.get("network_id"):
+            return (
+                html.Span(
+                    "Сеть не выбрана.",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+                no_update,
+            )
+
+        try:
+            storage = NetworkStorage()
+
+            network = storage.load(
+                network_data["network_id"]
+            )
+
+            manager = NetworkManager(network)
+
+            node_id = selected_node["node_id"]
+            node_name = manager.get_node(node_id).name
+
+            manager.remove_node(node_id)
+
+            storage.save(network)
 
             nodes = [
                 html.Div(
@@ -681,53 +765,278 @@ def register_open_network_callback(app):
                 for node in network.nodes.values()
             ]
 
-            edges = []
-
-            for edge in network.edges.values():
-                source = network.nodes[edge.source_node_id]
-                target = network.nodes[edge.target_node_id]
-
-                edges.append(
-                    html.Div(
-                        [
-                            html.Strong(source.name),
-                            html.Span(" → "),
-                            html.Strong(target.name),
-                            html.Div(
-                                f"ID: {edge.id}",
-                                className="node-id",
-                            ),
-                        ],
-                        className="node-list-item",
-                    )
+            edges = [
+                html.Div(
+                    [
+                        html.Strong(
+                            network.nodes[edge.source_node_id].name
+                        ),
+                        html.Span(" → "),
+                        html.Strong(
+                            network.nodes[edge.target_node_id].name
+                        ),
+                        html.Div(
+                            f"ID: {edge.id}",
+                            className="node-id",
+                        ),
+                    ],
+                    className="node-list-item",
                 )
-
-            details = [
-                html.H3(network.name),
-                html.P(f"ID сети: {network.id}"),
-                html.P(f"Узлов: {len(network.nodes)}"),
-                html.P(f"Связей: {len(network.edges)}"),
+                for edge in network.edges.values()
             ]
 
             return (
-                {"network_id": network.id},
-                details,
-                nodes or "Пока узлов нет.",
-                edges or "Пока связей нет.",
                 html.Span(
-                    f"Сеть «{network.name}» успешно открыта!",
+                    f"Узел «{node_name}» удалён.",
                     className="status-success",
                 ),
+                nodes or "Пока узлов нет.",
+                edges or "Пока связей нет.",
+                {"display": "none"},
+                None,
             )
 
         except Exception as error:
             return (
-                no_update,
-                no_update,
-                no_update,
-                no_update,
                 html.Span(
-                    f"Не удалось открыть сеть: {error}",
+                    f"Ошибка удаления: {error}",
                     className="status-error",
                 ),
+                no_update,
+                no_update,
+                no_update,
+                no_update,
+            )
+
+
+def register_edge_delete_callback(app):
+
+    @app.callback(
+        Output("edge-delete-status", "children"),
+        Output("edges-list", "children", allow_duplicate=True),
+        Output("edge-editor-panel", "style", allow_duplicate=True),
+        Output("selected-edge", "data", allow_duplicate=True),
+
+        Input("delete-edge-button", "n_clicks"),
+
+        State("selected-edge", "data"),
+        State("current-network", "data"),
+
+        prevent_initial_call=True,
+    )
+    def delete_edge_callback(
+        n_clicks,
+        selected_edge,
+        network_data,
+    ):
+
+        if not selected_edge:
+            return (
+                html.Span(
+                    "Сначала выберите связь.",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+            )
+
+        if not network_data or not network_data.get("network_id"):
+            return (
+                html.Span(
+                    "Сеть не выбрана.",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+            )
+
+        try:
+            storage = NetworkStorage()
+
+            network = storage.load(
+                network_data["network_id"]
+            )
+
+            manager = NetworkManager(network)
+
+            edge_id = selected_edge["edge_id"]
+
+            manager.remove_edge(edge_id)
+
+            storage.save(network)
+
+            edges = [
+                html.Div(
+                    [
+                        html.Strong(
+                            network.nodes[edge.source_node_id].name
+                        ),
+                        html.Span(" → "),
+                        html.Strong(
+                            network.nodes[edge.target_node_id].name
+                        ),
+                        html.Div(
+                            f"ID: {edge.id}",
+                            className="node-id",
+                        ),
+                    ],
+                    className="node-list-item",
+                )
+                for edge in network.edges.values()
+            ]
+
+            return (
+                html.Span(
+                    "Связь успешно удалена!",
+                    className="status-success",
+                ),
+                edges or "Пока связей нет.",
+                {"display": "none"},
+                None,
+            )
+
+        except Exception as error:
+            return (
+                html.Span(
+                    f"Ошибка удаления: {error}",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+            )
+
+
+def register_product_callbacks(app):
+
+    @app.callback(
+        Output("product-status", "children"),
+        Output("products-list", "children"),
+        Output("supply-product", "options"),
+        Output("demand-product", "options"),
+        Output("transport-product", "options"),
+
+        Input("add-product-button", "n_clicks"),
+        Input("current-network", "data"),
+
+        State("product-name", "value"),
+        State("product-unit", "value"),
+
+        prevent_initial_call=False,
+    )
+    def manage_products(
+        n_clicks,
+        network_data,
+        product_name,
+        product_unit,
+    ):
+
+        empty_options = []
+
+        if not network_data or not network_data.get("network_id"):
+            return (
+                no_update,
+                "Сначала создайте или откройте сеть.",
+                empty_options,
+                empty_options,
+                empty_options,
+            )
+
+        try:
+            storage = NetworkStorage()
+
+            network = storage.load(
+                network_data["network_id"]
+            )
+
+            manager = NetworkManager(network)
+
+            # Создание продукта
+            if ctx.triggered_id == "add-product-button":
+
+                if not product_name or not product_name.strip():
+                    return (
+                        html.Span(
+                            "Введите название продукта.",
+                            className="status-error",
+                        ),
+                        no_update,
+                        no_update,
+                        no_update,
+                        no_update,
+                    )
+
+                if not product_unit or not product_unit.strip():
+                    return (
+                        html.Span(
+                            "Введите единицу измерения.",
+                            className="status-error",
+                        ),
+                        no_update,
+                        no_update,
+                        no_update,
+                        no_update,
+                    )
+
+                product = manager.add_product(
+                    name=product_name.strip(),
+                    unit=product_unit.strip(),
+                )
+
+                storage.save(network)
+
+                status = html.Span(
+                    f"Продукт «{product.name}» добавлен!",
+                    className="status-success",
+                )
+
+            else:
+                status = no_update
+
+            # Формируем каталог
+            products = [
+                html.Div(
+                    [
+                        html.Strong(product.name),
+                        html.Span(
+                            f" ({product.unit})"
+                        ),
+                        html.Div(
+                            f"ID: {product.id}",
+                            className="node-id",
+                        ),
+                    ],
+                    className="node-list-item",
+                )
+                for product in network.products.values()
+            ]
+
+            options = [
+                {
+                    "label": f"{product.name} ({product.unit})",
+                    "value": product.id,
+                }
+                for product in network.products.values()
+            ]
+
+            return (
+                status,
+                products or "Пока продуктов нет.",
+                options,
+                options,
+                options,
+            )
+
+        except Exception as error:
+            return (
+                html.Span(
+                    f"Ошибка работы с продуктами: {error}",
+                    className="status-error",
+                ),
+                no_update,
+                no_update,
+                no_update,
+                no_update,
             )
