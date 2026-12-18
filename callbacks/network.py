@@ -296,7 +296,7 @@ def register_node_selection_callback(app):
     )
     def select_node(node_data):
         if not node_data:
-            return no_update, no_update, no_update, no_update
+            return no_update, no_update, no_update
 
         return (
             {
@@ -1113,3 +1113,53 @@ def register_period_callbacks(app):
                 no_update,
                 no_update,
             )
+
+def register_activity_options_callback(app):
+    @app.callback(
+        Output("supply-node", "options"),
+        Output("demand-node", "options"),
+        Output("transport-source", "options"),
+        Output("transport-target", "options"),
+        Output("supply-period", "options"),
+        Output("demand-period", "options"),
+        Output("transport-period", "options"),
+        Input("nodes-list", "children"),
+        Input("periods-list", "children"),
+        State("current-network", "data"),
+    )
+    def update_activity_options(nodes_list, periods_list, network_data):
+        if not network_data or not network_data.get("network_id"):
+            return [], [], [], [], [], [], []
+
+        try:
+            storage = NetworkStorage()
+            network = storage.load(network_data["network_id"])
+
+            node_options = [
+                {
+                    "label": node.name,
+                    "value": node.id,
+                }
+                for node in network.nodes.values()
+            ]
+
+            period_options = [
+                {
+                    "label": period.name,
+                    "value": period.id,
+                }
+                for period in network.periods.values()
+            ]
+
+            return (
+                node_options,
+                node_options,
+                node_options,
+                node_options,
+                period_options,
+                period_options,
+                period_options,
+            )
+
+        except Exception:
+            return [], [], [], [], [], [], []

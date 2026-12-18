@@ -86,6 +86,14 @@ def create_activities_panel():
                                         placeholder="Выберите узел",
                                     ),
 
+                                    html.Label("Период"),
+                                    dcc.Dropdown(
+                                        id="supply-period",
+                                        options=[],
+                                        placeholder="Без периода (базовый)",
+                                        clearable=True,
+                                    ),
+
                                     html.Label("Диапазон объёма"),
                                     dcc.RangeSlider(
                                         id="supply-range",
@@ -144,6 +152,14 @@ def create_activities_panel():
                                         id="demand-node",
                                         options=[],
                                         placeholder="Выберите узел",
+                                    ),
+
+                                    html.Label("Период"),
+                                    dcc.Dropdown(
+                                        id="demand-period",
+                                        options=[],
+                                        placeholder="Без периода (базовый)",
+                                        clearable=True,
                                     ),
 
                                     html.Label("Диапазон спроса"),
@@ -210,6 +226,14 @@ def create_activities_panel():
                                         id="transport-target",
                                         options=[],
                                         placeholder="Куда",
+                                    ),
+
+                                    html.Label("Период"),
+                                    dcc.Dropdown(
+                                        id="transport-period",
+                                        options=[],
+                                        placeholder="Без периода (базовый)",
+                                        clearable=True,
                                     ),
 
                                     html.Label("Диапазон объёма"),

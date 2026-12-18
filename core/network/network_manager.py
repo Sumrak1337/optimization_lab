@@ -426,8 +426,19 @@ class NetworkManager:
         return period
 
     def remove_period(self, period_id: str) -> None:
-        """Remove a period from the network."""
+        """Remove a period and its linked activities from the network."""
         self.get_period(period_id)
+
+        for collection in (
+            self.network.activities.supply,
+            self.network.activities.demand,
+            self.network.activities.transport,
+        ):
+            collection[:] = [
+                activity for activity in collection
+                if activity.get("period_id") != period_id
+            ]
+
         del self.network.periods[period_id]
 
     def get_period(self, period_id: str) -> Period:

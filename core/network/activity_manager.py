@@ -24,6 +24,10 @@ class ActivityManager:
         if node_id not in self.network.nodes:
             raise ValueError(f"Node '{node_id}' does not exist.")
 
+    def _validate_period(self, period_id):
+        if period_id is not None and period_id not in self.network.periods:
+            raise ValueError(f"Period '{period_id}' does not exist.")
+
     @staticmethod
     def _validate_values(min_value, max_value, amount):
         for name, value in {
@@ -55,7 +59,7 @@ class ActivityManager:
     @staticmethod
     def _find_activity(collection, key_fields, key_values):
         for activity in collection:
-            if all(activity[field] == value
+            if all(activity.get(field) == value
                    for field, value in zip(key_fields, key_values)):
                 return activity
 
@@ -64,7 +68,7 @@ class ActivityManager:
     @staticmethod
     def _check_unique(collection, key_fields, key_values):
         for activity in collection:
-            if all(activity[field] == value
+            if all(activity.get(field) == value
                    for field, value in zip(key_fields, key_values)):
                 raise ValueError("This activity already exists.")
 
@@ -79,14 +83,15 @@ class ActivityManager:
     # SUPPLY
     # -------------------------
 
-    def add_supply(self, product_id, node_id, min, max, cost):
+    def add_supply(self, product_id, node_id, min, max, cost, period_id=None):
         self._validate_product(product_id)
         self._validate_node(node_id)
+        self._validate_period(period_id)
         self._validate_values(min, max, cost)
 
         collection = self.activities.supply
-        keys = ("product_id", "node_id")
-        values = (product_id, node_id)
+        keys = ("product_id", "node_id", "period_id")
+        values = (product_id, node_id, period_id)
 
         self._check_unique(collection, keys, values)
 
@@ -96,20 +101,21 @@ class ActivityManager:
             "min": min,
             "max": max,
             "cost": cost,
+            "period_id": period_id,
         }
 
         collection.append(activity)
         return activity
 
-    def get_supply(self, product_id, node_id):
+    def get_supply(self, product_id, node_id, period_id=None):
         return self._find_activity(
             self.activities.supply,
-            ("product_id", "node_id"),
-            (product_id, node_id),
+            ("product_id", "node_id", "period_id"),
+            (product_id, node_id, period_id),
         )
 
-    def update_supply(self, product_id, node_id, **updates):
-        activity = self.get_supply(product_id, node_id)
+    def update_supply(self, product_id, node_id, period_id=None, **updates):
+        activity = self.get_supply(product_id, node_id, period_id)
 
         self._validate_updates(
             updates,
@@ -127,22 +133,23 @@ class ActivityManager:
         activity.update(new_values)
         return activity
 
-    def remove_supply(self, product_id, node_id):
-        activity = self.get_supply(product_id, node_id)
+    def remove_supply(self, product_id, node_id, period_id=None):
+        activity = self.get_supply(product_id, node_id, period_id)
         self.activities.supply.remove(activity)
 
     # -------------------------
     # DEMAND
     # -------------------------
 
-    def add_demand(self, product_id, node_id, min, max, price):
+    def add_demand(self, product_id, node_id, min, max, price, period_id=None):
         self._validate_product(product_id)
         self._validate_node(node_id)
+        self._validate_period(period_id)
         self._validate_values(min, max, price)
 
         collection = self.activities.demand
-        keys = ("product_id", "node_id")
-        values = (product_id, node_id)
+        keys = ("product_id", "node_id", "period_id")
+        values = (product_id, node_id, period_id)
 
         self._check_unique(collection, keys, values)
 
@@ -152,20 +159,21 @@ class ActivityManager:
             "min": min,
             "max": max,
             "price": price,
+            "period_id": period_id,
         }
 
         collection.append(activity)
         return activity
 
-    def get_demand(self, product_id, node_id):
+    def get_demand(self, product_id, node_id, period_id=None):
         return self._find_activity(
             self.activities.demand,
-            ("product_id", "node_id"),
-            (product_id, node_id),
+            ("product_id", "node_id", "period_id"),
+            (product_id, node_id, period_id),
         )
 
-    def update_demand(self, product_id, node_id, **updates):
-        activity = self.get_demand(product_id, node_id)
+    def update_demand(self, product_id, node_id, period_id=None, **updates):
+        activity = self.get_demand(product_id, node_id, period_id)
 
         self._validate_updates(
             updates,
@@ -183,8 +191,8 @@ class ActivityManager:
         activity.update(new_values)
         return activity
 
-    def remove_demand(self, product_id, node_id):
-        activity = self.get_demand(product_id, node_id)
+    def remove_demand(self, product_id, node_id, period_id=None):
+        activity = self.get_demand(product_id, node_id, period_id)
         self.activities.demand.remove(activity)
 
     # -------------------------
@@ -199,10 +207,12 @@ class ActivityManager:
         min,
         max,
         cost,
+        period_id=None,
     ):
         self._validate_product(product_id)
         self._validate_node(source_node_id)
         self._validate_node(target_node_id)
+        self._validate_period(period_id)
 
         if source_node_id == target_node_id:
             raise ValueError("Transport endpoints cannot be identical.")
@@ -223,8 +233,8 @@ class ActivityManager:
             )
 
         collection = self.activities.transport
-        keys = ("product_id", "source_node_id", "target_node_id")
-        values = (product_id, source_node_id, target_node_id)
+        keys = ("product_id", "source_node_id", "target_node_id", "period_id")
+        values = (product_id, source_node_id, target_node_id, period_id)
 
         self._check_unique(collection, keys, values)
 
@@ -232,6 +242,7 @@ class ActivityManager:
             "product_id": product_id,
             "source_node_id": source_node_id,
             "target_node_id": target_node_id,
+            "period_id": period_id,
             "min": min,
             "max": max,
             "cost": cost,
@@ -245,11 +256,12 @@ class ActivityManager:
         product_id,
         source_node_id,
         target_node_id,
+        period_id=None,
     ):
         return self._find_activity(
             self.activities.transport,
-            ("product_id", "source_node_id", "target_node_id"),
-            (product_id, source_node_id, target_node_id),
+            ("product_id", "source_node_id", "target_node_id", "period_id"),
+            (product_id, source_node_id, target_node_id, period_id),
         )
 
     def update_transport(
@@ -257,12 +269,14 @@ class ActivityManager:
         product_id,
         source_node_id,
         target_node_id,
+        period_id=None,
         **updates,
     ):
         activity = self.get_transport(
             product_id,
             source_node_id,
             target_node_id,
+            period_id,
         )
 
         self._validate_updates(
@@ -286,11 +300,13 @@ class ActivityManager:
         product_id,
         source_node_id,
         target_node_id,
+        period_id=None,
     ):
         activity = self.get_transport(
             product_id,
             source_node_id,
             target_node_id,
+            period_id
         )
 
         self.activities.transport.remove(activity)
