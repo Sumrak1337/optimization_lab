@@ -75,13 +75,13 @@ def create_graph_elements(network):
 
 
 
-def create_network_graph():
+def create_network_graph(graph_id="network-graph"):
     """
     Создаёт компонент интерактивного графа.
     """
 
     return cyto.Cytoscape(
-        id="network-graph",
+        id=graph_id,
         elements=[],
         layout={
             "name": "preset",

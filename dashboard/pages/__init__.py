@@ -2,6 +2,8 @@ from .overview import create_overview
 from .placeholder import create_placeholder
 from dashboard.pages.network_designer import create_network_designer
 from .scenarios import create_scenarios
+from dashboard.pages.data import create_data_page
+from dashboard.pages.interactive_interface import create_interface_page
 
 PAGES = {
     "/": {
@@ -12,13 +14,17 @@ PAGES = {
         "title": "Network Designer",
         "layout": create_network_designer,
     },
+    "/data": {
+        "title": "Data",
+        "layout": create_data_page,
+    },
+    "/interface": {
+        "title": "Interactive Interface",
+        "layout": create_interface_page,
+    },
     "/scenarios": {
         "title": "Scenarios",
         "layout": create_scenarios,
-        # "layout": lambda: create_placeholder(
-        #     "Scenarios",
-        #     "Create, compare and manage optimization scenarios.",
-        # ),
     },
     "/optimization": {
         "title": "Optimization Lab",

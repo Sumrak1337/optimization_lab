@@ -1,7 +1,6 @@
 from dash import html, dcc
 
 from visualization.network_graph import create_network_graph
-from dashboard.pages.activities_panel import create_activities_panel
 
 
 def create_network_designer():
@@ -228,44 +227,6 @@ def create_network_designer():
                                 ),
                             ],
                         ),
-
-                        # Периоды планирования
-                        html.Div(
-                            className="content-card",
-                            children=[
-                                html.H3("Периоды планирования"),
-
-                                html.Label("Название периода",
-                                           htmlFor="period-name"),
-                                dcc.Input(
-                                    id="period-name",
-                                    type="text",
-                                    placeholder="Например, Январь 2027",
-                                    className="text-input",
-                                    debounce=True,
-                                ),
-
-                                html.Button(
-                                    "Добавить период",
-                                    id="add-period-button",
-                                    n_clicks=0,
-                                    className="primary-button",
-                                ),
-
-                                html.Div(
-                                    id="period-status",
-                                    className="status-message",
-                                ),
-
-                                html.H4("Периоды сети"),
-                                html.Div(
-                                    id="periods-list",
-                                    children="Пока периодов нет.",
-                                ),
-                            ],
-                        ),
-
-                        create_activities_panel(),
                         ],
                     ),
                 ],

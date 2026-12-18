@@ -57,6 +57,20 @@ def create_sidebar():
                     ),
 
                     create_nav_item(
+                        "Data",
+                        "database",
+                        "/data",
+                        "nav-data",
+                    ),
+
+                    create_nav_item(
+                        "Interactive Interface",
+                        "mouse-pointer-click",
+                        "/interface",
+                        "nav-interface",
+                    ),
+
+                    create_nav_item(
                         "Scenarios",
                         "sliders",
                         "/scenarios",
@@ -340,6 +354,12 @@ def create_layout():
             dcc.Store(
                 id="current-network",
                 storage_type="session",
+            ),
+
+            dcc.Store(
+                id="model-input",
+                storage_type="session",
+                data={"supply": [], "demand": [], "transport": []},
             ),
 
             create_sidebar(),
