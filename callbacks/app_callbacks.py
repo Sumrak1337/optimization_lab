@@ -483,11 +483,12 @@ def register_scenarios(app):
     @app.callback(
         Output("sc-open-select", "options", allow_duplicate=True),
         Output("sc-current", "children"),
+        Input("url", "pathname"),
         Input("scenarios-page", "id"),
         Input("network-store", "data"),
         prevent_initial_call=True,
     )
-    def render(scenarios_page_id, network):
+    def render(pathname, scenarios_page_id, network):
         return storage.list_bundles(DIR), "Current: " + network.get("name", "—")
 
     @app.callback(

@@ -1,7 +1,9 @@
 from dash import html, dcc
+from core.network import storage
 
 
 def create_scenarios():
+    options = storage.list_bundles(storage.DEFAULT_DIR)
     return html.Div(
         id="scenarios-page",
         className="page-content",
@@ -22,9 +24,9 @@ def create_scenarios():
                 ]),
                 html.Div(className="content-card", children=[
                     html.H3("Open saved"),
-                    dcc.Dropdown(id="sc-open-select", options=[], placeholder="Select a network"),
+                    dcc.Dropdown(id="sc-open-select", options=options, placeholder="Select a network"),
                     html.Button("Open", id="sc-open", n_clicks=0, className="primary-button"),
-                    html.Div(id="sc-current", className="status-message"),
+                    html.Div(id="sc-current", className="status-message", children="Current network"),
                 ]),
             ]),
         ],
